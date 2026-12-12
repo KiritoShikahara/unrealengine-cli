@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds TestProjectEditor against an installed engine and prints compiler diagnostics only.
-# Usage: scripts/dev-build.sh [5.7|5.8]
+# Usage: scripts/dev-build.sh [5.7|5.8|5.9]
 set -u
 VER="${1:-5.7}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"

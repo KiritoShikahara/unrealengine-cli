@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Acceptance E2E: builds the plugin for an engine, runs its Automation tests, opens the editor
 # window (so progress is visible) and runs tests/e2e_editor.rs against it.
-# Usage: scripts/e2e.sh [5.7|5.8]
+# Usage: scripts/e2e.sh [5.7|5.8|5.9]
 set -uo pipefail
 VER="${1:-5.7}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"

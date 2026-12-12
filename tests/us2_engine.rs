@@ -1,8 +1,28 @@
 use std::path::PathBuf;
 
 use unrealengine_cli::engine::locate::{
-    Engine, parse_launcher_installed, parse_reg_query, resolve_association,
+    Engine, parse_launcher_installed, parse_manifest_item, parse_reg_query, resolve_association,
 };
+
+#[test]
+fn launcher_manifest_item_yields_engine_entry() {
+    // Launchers from late 2026 record new installs only in Data/Manifests/*.item.
+    let ue =
+        r#"{"bIsIncompleteInstall":false,"InstallLocation":"C:\\Epic\\UE_5.9","AppName":"UE_5.9"}"#;
+    assert_eq!(
+        parse_manifest_item(ue),
+        Some(Engine {
+            id: "5.9".into(),
+            root: PathBuf::from(r"C:\Epic\UE_5.9"),
+        })
+    );
+    let plugin = r#"{"InstallLocation":"C:\\Epic\\UE_5.9","AppName":"FabPlugin_5.9"}"#;
+    assert_eq!(parse_manifest_item(plugin), None);
+    let partial =
+        r#"{"bIsIncompleteInstall":true,"InstallLocation":"C:\\Epic\\UE_5.9","AppName":"UE_5.9"}"#;
+    assert_eq!(parse_manifest_item(partial), None);
+    assert_eq!(parse_manifest_item("not json"), None);
+}
 
 #[test]
 fn launcher_file_yields_only_engine_entries() {

@@ -2,7 +2,7 @@
 
 [日本語](README.ja.md)
 
-`unrealengine-cli` is a Rust CLI that lets AI agents (Claude Code, Codex, Cursor, ...) drive Unreal Editor 5.5–5.8.
+`unrealengine-cli` is a Rust CLI that lets AI agents (Claude Code, Codex, Cursor, ...) drive Unreal Editor 5.5–5.9.
 It talks to an editor plugin, **UnrealCliBridge**, over a loopback TCP connection and exposes 198 editor tools:
 Blueprints, levels and actors, assets, reflected properties, C++ (Live Coding / rebuild), PIE, Automation tests,
 animation, UMG, materials, Niagara, landscapes, Enhanced Input, data assets, Sequencer, audio and packaging;

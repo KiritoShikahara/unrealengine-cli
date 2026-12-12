@@ -25,15 +25,20 @@ void UCli::RegisterLocTools(FToolRegistry& R)
 			FTextLocalizationManager::Get().RefreshResources([Loaded]() { *Loaded = true; });
 			// The text refresh happens on the following frames; read afterwards.
 			TSharedRef<int32> Frames = MakeShared<int32>(0);
-			FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([Call, Culture, Frames, Loaded](float)
+			TSharedRef<uint16> Revision = MakeShared<uint16>(0);
+			FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([Call, Culture, Frames, Loaded, Revision](float)
 			{
 				if (!*Loaded) return true;
 				if (*Frames == 0)
 				{
+					*Revision = FTextLocalizationManager::Get().GetTextRevision();
 					if (Culture.IsEmpty() || Culture == TEXT("off")) FTextLocalizationManager::Get().DisableGameLocalizationPreview();
 					else FTextLocalizationManager::Get().EnableGameLocalizationPreview(Culture);
 				}
-				if (++*Frames < 4) return true;
+				// Under load (UE 5.9) the switch can land later than a few frames: wait for the text revision to move (capped).
+				++*Frames;
+				const bool bSwitched = FTextLocalizationManager::Get().GetTextRevision() != *Revision;
+				if (*Frames < 4 || (!bSwitched && *Frames < 120)) return true;
 				TSharedPtr<FJsonObject> O = MakeShared<FJsonObject>();
 				O->SetStringField(TEXT("culture"), Culture.IsEmpty() ? TEXT("off") : Culture);
 				if (Call->Has(TEXT("asset")))

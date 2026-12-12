@@ -99,6 +99,36 @@ pub fn parse_launcher_installed(text: &str) -> Vec<Engine> {
     out
 }
 
+/// A complete `UE_x.y` install from one launcher `Data/Manifests/*.item` file.
+pub fn parse_manifest_item(text: &str) -> Option<Engine> {
+    let v: Value = serde_json::from_str(text).ok()?;
+    if v["bIsIncompleteInstall"].as_bool() == Some(true) {
+        return None;
+    }
+    Some(Engine {
+        id: v["AppName"].as_str()?.strip_prefix("UE_")?.to_string(),
+        root: PathBuf::from(v["InstallLocation"].as_str()?),
+    })
+}
+
+/// Launcher installs recorded only in `EpicGamesLauncher/Data/Manifests` (Windows).
+fn manifest_items() -> Vec<Engine> {
+    if !cfg!(windows) {
+        return Vec::new();
+    }
+    let base = std::env::var_os("PROGRAMDATA")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| PathBuf::from("C:/ProgramData"));
+    let Ok(dir) = std::fs::read_dir(base.join("Epic/EpicGamesLauncher/Data/Manifests")) else {
+        return Vec::new();
+    };
+    dir.flatten()
+        .filter(|e| e.path().extension().is_some_and(|x| x == "item"))
+        .filter_map(|e| std::fs::read_to_string(e.path()).ok())
+        .filter_map(|t| parse_manifest_item(&t))
+        .collect()
+}
+
 /// Value lines of `reg query` output: (name, data).
 pub fn parse_reg_query(text: &str) -> Vec<(String, String)> {
     text.lines()
@@ -161,6 +191,12 @@ pub fn list_engines() -> Vec<Engine> {
         .and_then(|p| std::fs::read_to_string(p).ok())
         .map(|t| parse_launcher_installed(&t))
         .unwrap_or_default();
+    for e in manifest_items() {
+        if !all.iter().any(|a| a.id == e.id) {
+            all.push(e);
+        }
+    }
+    all.sort_by(|a, b| a.id.cmp(&b.id));
     all.extend(source_builds());
     all.retain(|e| e.root.join("Engine").is_dir());
     all

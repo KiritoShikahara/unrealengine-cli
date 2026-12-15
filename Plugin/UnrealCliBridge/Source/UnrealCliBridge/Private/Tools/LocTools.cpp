@@ -1,5 +1,6 @@
 // Localization targets: the settings the Localization Dashboard edits, and the commandlet configs generated from them.
 
+#include <atomic>
 #include "Containers/Ticker.h"
 #include "Engine/Blueprint.h"
 #include "Internationalization/TextLocalizationManager.h"
@@ -21,24 +22,23 @@ void UCli::RegisterLocTools(FToolRegistry& R)
 		{
 			const FString Culture = Call->GetString(TEXT("culture"));
 			// Reload the .locres files first (a compile since startup is otherwise not seen), then switch.
-			TSharedRef<bool> Loaded = MakeShared<bool>(false);
+			// Both notifications may arrive on any thread.
+			TSharedRef<std::atomic<bool>> Loaded = MakeShared<std::atomic<bool>>(false);
+			TSharedRef<std::atomic<bool>> Switched = MakeShared<std::atomic<bool>>(false);
 			FTextLocalizationManager::Get().RefreshResources([Loaded]() { *Loaded = true; });
-			// The text refresh happens on the following frames; read afterwards.
 			TSharedRef<int32> Frames = MakeShared<int32>(0);
-			TSharedRef<uint16> Revision = MakeShared<uint16>(0);
-			FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([Call, Culture, Frames, Loaded, Revision](float)
+			FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([Call, Culture, Frames, Loaded, Switched](float)
 			{
 				if (!*Loaded) return true;
 				if (*Frames == 0)
 				{
-					*Revision = FTextLocalizationManager::Get().GetTextRevision();
+					// The culture switch loads its text asynchronously; read only once that load has finished.
 					if (Culture.IsEmpty() || Culture == TEXT("off")) FTextLocalizationManager::Get().DisableGameLocalizationPreview();
 					else FTextLocalizationManager::Get().EnableGameLocalizationPreview(Culture);
+					FTextLocalizationManager::Get().NotifyWhenAsyncTasksCompleted([Switched]() { *Switched = true; });
 				}
-				// Under load (UE 5.9) the switch can land later than a few frames: wait for the text revision to move (capped).
 				++*Frames;
-				const bool bSwitched = FTextLocalizationManager::Get().GetTextRevision() != *Revision;
-				if (*Frames < 4 || (!bSwitched && *Frames < 120)) return true;
+				if (!*Switched || *Frames < 3) return true;
 				TSharedPtr<FJsonObject> O = MakeShared<FJsonObject>();
 				O->SetStringField(TEXT("culture"), Culture.IsEmpty() ? TEXT("off") : Culture);
 				if (Call->Has(TEXT("asset")))

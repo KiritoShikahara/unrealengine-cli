@@ -27,6 +27,10 @@ Results are filled in by `scripts/e2e.sh <version>`; the latest run is recorded 
 
 ## Runs
 
+* 2026-12-15 Windows 11, UE 5.9.0 (rendering): E2E 31/31, MCP 1/1, `e2e-game2.py` and `e2e-net.py` PASS. `loc_preview`
+  now waits for the culture switch's asynchronous load (`NotifyWhenAsyncTasksCompleted`) instead of the text revision;
+  `e2e_30_localization` passed 5 runs in a row.
+
 * 2026-12-12 Windows 11, UE 5.9.0: build PASS, Automation 23/23, E2E 31/31, MCP 1/1, `e2e-game.py` PASS. 5.9 changes:
   launcher installs are found through `Data/Manifests/*.item`, `pcg_generate` reaches the now ScriptNoExport
   `GenerateLocal` through reflection, and `loc_preview` waits for the text revision to change.

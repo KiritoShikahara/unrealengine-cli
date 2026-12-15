@@ -143,7 +143,11 @@ def pcg_generate(graph, label=None, location=None, extent=1000.0):
     vol.set_actor_scale3d(unreal.Vector(extent / 100.0, extent / 100.0, extent / 100.0))
     comp = vol.get_component_by_class(unreal.PCGComponent)
     comp.set_graph(g)
-    comp.generate_local(True)
+    # UE 5.9 marks GenerateLocal ScriptNoExport, so it is reached through reflection there.
+    if hasattr(comp, "generate_local"):
+        comp.generate_local(True)
+    else:
+        comp.call_method("GenerateLocal", (True,))
     return {"label": label, "graph": g.get_path_name()}
 
 

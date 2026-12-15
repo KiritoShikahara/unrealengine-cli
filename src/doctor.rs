@@ -86,7 +86,7 @@ pub fn run(uproject: Option<&Path>) -> Value {
             .map(|e| e.id.clone())
             .collect::<Vec<_>>()
             .join(", "),
-        "install Unreal Engine 5.5-5.8 from the Epic Games Launcher",
+        "install Unreal Engine 5.5-5.9 from the Epic Games Launcher",
     ));
     if cfg!(windows) {
         let vswhere =

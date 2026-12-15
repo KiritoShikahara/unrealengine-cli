@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Runs the plugin's Automation tests headless and prints a summary.
-# Usage: scripts/run-automation.sh [5.7|5.8] [filter]
+# Usage: scripts/run-automation.sh [5.7|5.8|5.9] [filter]
 set -u
 VER="${1:-5.7}"
 FILTER="${2:-UnrealCliBridge}"

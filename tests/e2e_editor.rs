@@ -1763,6 +1763,44 @@ fn e2e_31_state_tree() {
     assert_eq!(kids[0]["transitions"][0]["target"], "Patrol", "{tree}");
     assert_eq!(kids[1]["tasks"][0], "StateTreeDebugTextTask", "{tree}");
     ok(&["asset", "save", &st]);
+
+    // The tree runs in a play session: Idle (Delay 1.5 s) then Patrol.
+    let guard = root("BP_Guard");
+    ok(&["blueprint", "create", &guard, "--parent", "Actor"]);
+    call(
+        "bp_add_component",
+        json!({"path": guard, "class": "StateTreeComponent", "name": "Brain"}),
+    );
+    let name = st.rsplit('/').next().unwrap();
+    ok(&[
+        "prop",
+        "set",
+        &format!("{guard}.Brain"),
+        "StateTreeRef",
+        &format!("(StateTree=\"{st}.{name}\")"),
+    ]);
+    assert_eq!(ok(&["blueprint", "compile", &guard])["errors"], 0);
+    ok(&["blueprint", "save", &guard]);
+    call(
+        "actor_spawn",
+        json!({"actorClass": guard, "label": "Guard1"}),
+    );
+    call("pie_start", json!({}));
+    let state = call("pie_statetree", json!({"actor": "Guard1"}));
+    let brain = &state["components"][0];
+    assert_eq!(brain["component"], "Brain", "{state}");
+    assert_eq!(brain["runStatus"], "Running", "{state}");
+    assert_eq!(brain["activeStates"], json!(["Root", "Idle"]), "{state}");
+    call("pie_wait", json!({"seconds": 2.5}));
+    let later = call("pie_statetree", json!({"actor": "Guard1"}));
+    assert_eq!(
+        later["components"][0]["activeStates"],
+        json!(["Root", "Patrol"]),
+        "{later}"
+    );
+    let (_, err) = fails("pie_statetree", json!({"actor": "player"}));
+    assert_eq!(err, "statetree.no_component");
+    call("pie_stop", json!({}));
 }
 
 #[test]

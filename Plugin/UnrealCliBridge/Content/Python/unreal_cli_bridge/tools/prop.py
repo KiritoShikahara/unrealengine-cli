@@ -127,7 +127,7 @@ def prop_get(path, property=None, filter=None):  # noqa: A002 - tool argument na
 
 
 @tool("prop_set", "property", "Set one property; property may be dotted (Settings.Speed) with array indices "
-      "(Tags[0]). value is JSON: numbers, strings, [x,y,z], {r,g,b,a}, object paths, enum names. Components also take "
+      "(Tags[0]). value is JSON: numbers, strings, [x,y,z], {r,g,b,a}, object paths, enum names, or Unreal text form for structs ((StateTree=\"/Game/ST.ST\")). Components also take "
       "CollisionProfileName, CollisionEnabled, GenerateOverlapEvents, SimulatePhysics, NotifyRigidBodyCollision, EnableGravity.",
       {"path": {"type": "string"}, "property": {"type": "string"}, "value": {}}, ["path", "property"],
       mutating=True)
@@ -138,7 +138,13 @@ def prop_set(path, property, value=None):  # noqa: A002
     if special:
         return {"path": path, "property": property, "value": to_json(special(value))}
     chain, current = _walk(obj, property)
-    new = from_json(value, current)
+    if isinstance(value, str) and value.startswith("(") and isinstance(current, unreal.StructBase):
+        # Unreal text form reaches structs whose fields Python cannot see (e.g. StateTreeReference).
+        new = type(current)()
+        if not new.import_text(value):
+            raise ToolError("args.invalid", "%s does not accept '%s'" % (property, value))
+    else:
+        new = from_json(value, current)
     # Write back from the leaf to the root: struct and array values are copies.
     for container, name, index, held in reversed(chain):
         if index is not None:

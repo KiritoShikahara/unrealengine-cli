@@ -21,6 +21,9 @@
 #include "Misc/FileHelper.h"
 #include "Misc/OutputDeviceNull.h"
 #include "Misc/Paths.h"
+#include "Components/StateTreeComponent.h"
+#include "StateTree.h"
+#include "StateTreeExecutionTypes.h"
 #include "Interfaces/OnlineSessionInterface.h"
 #include "OnlineSessionSettings.h"
 #include "OnlineSubsystem.h"
@@ -726,6 +729,52 @@ void UCli::RegisterPlayTools(FToolRegistry& R)
 				Values->SetStringField(Name, Text);
 			}
 			O->SetObjectField(TEXT("properties"), Values);
+			Call->Succeed(O);
+		});
+
+	R.Add(TEXT("pie_statetree"), TEXT("runtime"), TEXT("State Trees running on a play-world actor (and on its controller): per StateTreeComponent its tree, runStatus (Running, Succeeded, Failed, Stopped, Unset) and activeStates from the root to the deepest active state."),
+		TEXT(R"({"type":"object","properties":{"world":{"type":"string","description":"server, client:1, ... (see pie_worlds); default: the primary play world"},"actor":{"type":"string","description":"label, name, player or controller"}},"required":["actor"]})"), EToolFlags::None,
+		[](const FToolCallRef& Call)
+		{
+			AActor* A = FindPlayActor(Call);
+			if (!A) return;
+			TArray<AActor*> Owners{A};
+			if (const APawn* P = Cast<APawn>(A))
+			{
+				if (P->GetController()) Owners.Add(P->GetController());
+			}
+			TArray<TSharedPtr<FJsonValue>> Out;
+			for (AActor* Owner : Owners)
+			{
+				TArray<UStateTreeComponent*> Comps;
+				Owner->GetComponents(Comps);
+				for (UStateTreeComponent* C : Comps)
+				{
+					TSharedPtr<FJsonObject> O = MakeShared<FJsonObject>();
+					O->SetStringField(TEXT("actor"), Owner->GetActorLabel());
+					O->SetStringField(TEXT("component"), C->GetName());
+					FStateTreeReference Ref;
+					if (const FStructProperty* P = CastField<FStructProperty>(C->GetClass()->FindPropertyByName(TEXT("StateTreeRef"))))
+					{
+						Ref = *P->ContainerPtrToValuePtr<FStateTreeReference>(C);
+					}
+					O->SetStringField(TEXT("stateTree"), Ref.GetStateTree() ? Ref.GetStateTree()->GetPathName() : FString());
+					FString Status = StaticEnum<EStateTreeRunStatus>()->GetNameStringByValue((int64)C->GetStateTreeRunStatus());
+					O->SetStringField(TEXT("runStatus"), Status);
+					TArray<FString> Names;
+					for (const FName& N : C->GetActiveStateNames()) Names.Add(N.ToString());
+					O->SetArrayField(TEXT("activeStates"), StrArray(Names));
+					Out.Add(MakeShared<FJsonValueObject>(O));
+				}
+			}
+			if (Out.IsEmpty())
+			{
+				Call->Fail(TEXT("statetree.no_component"), FString::Printf(TEXT("'%s' and its controller have no StateTreeComponent"), *A->GetActorLabel()),
+					TEXT("add one to its Blueprint: bp_add_component class=StateTreeComponent, then set StateTreeRef"));
+				return;
+			}
+			TSharedPtr<FJsonObject> O = MakeShared<FJsonObject>();
+			O->SetArrayField(TEXT("components"), Out);
 			Call->Succeed(O);
 		});
 

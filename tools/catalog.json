@@ -4139,6 +4139,31 @@
   "minEngine": "5.5"
  },
  {
+  "name": "pie_statetree",
+  "group": "runtime",
+  "summary": "State Trees running on a play-world actor (and on its controller): per StateTreeComponent its tree, runStatus (Running, Succeeded, Failed, Stopped, Unset) and activeStates from the root to the deepest active state.",
+  "description": "State Trees running on a play-world actor (and on its controller): per StateTreeComponent its tree, runStatus (Running, Succeeded, Failed, Stopped, Unset) and activeStates from the root to the deepest active state.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "world": {
+     "type": "string",
+     "description": "server, client:1, ... (see pie_worlds); default: the primary play world"
+    },
+    "actor": {
+     "type": "string",
+     "description": "label, name, player or controller"
+    }
+   },
+   "required": [
+    "actor"
+   ]
+  },
+  "mutating": false,
+  "longRunning": false,
+  "minEngine": "5.5"
+ },
+ {
   "name": "pie_status",
   "group": "runtime",
   "summary": "Whether a play session is running and its world.",
@@ -4443,8 +4468,8 @@
  {
   "name": "prop_set",
   "group": "property",
-  "summary": "Set one property; property may be dotted (Settings.Speed) with array indices (Tags[0]). value is JSON: numbers, strings, [x,y,z], {r,g,b,a}, object paths, enum names. Components also take CollisionProfileName, CollisionEnabled, GenerateOverlapEvents, SimulatePhysics, NotifyRigidBodyCollision, EnableGravity.",
-  "description": "Set one property; property may be dotted (Settings.Speed) with array indices (Tags[0]). value is JSON: numbers, strings, [x,y,z], {r,g,b,a}, object paths, enum names. Components also take CollisionProfileName, CollisionEnabled, GenerateOverlapEvents, SimulatePhysics, NotifyRigidBodyCollision, EnableGravity.",
+  "summary": "Set one property; property may be dotted (Settings.Speed) with array indices (Tags[0]). value is JSON: numbers, strings, [x,y,z], {r,g,b,a}, object paths, enum names, or Unreal text form for structs ((StateTree=\"/Game/ST.ST\")). Components also take CollisionProfileName, CollisionEnabled, GenerateOverlapEvents, SimulatePhysics, NotifyRigidBodyCollision, EnableGravity.",
+  "description": "Set one property; property may be dotted (Settings.Speed) with array indices (Tags[0]). value is JSON: numbers, strings, [x,y,z], {r,g,b,a}, object paths, enum names, or Unreal text form for structs ((StateTree=\"/Game/ST.ST\")). Components also take CollisionProfileName, CollisionEnabled, GenerateOverlapEvents, SimulatePhysics, NotifyRigidBodyCollision, EnableGravity.",
   "inputSchema": {
    "type": "object",
    "properties": {

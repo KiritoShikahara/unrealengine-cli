@@ -16,7 +16,7 @@ public class UnrealCliBridge : ModuleRules
             "AIModule", "AIGraph", "BehaviorTreeEditor", "NavigationSystem", "GameplayTasks",
             "MovieScene", "MovieSceneTracks", "WebBrowser", "OnlineSubsystem", "OnlineSubsystemUtils",
             "GameplayTags", "GameplayTagsEditor", "RHI", "RenderCore", "GeometryCollectionEngine", "Chaos", "Localization",
-            "StateTreeModule", "StateTreeEditorModule", "PropertyBindingUtils"
+            "StateTreeModule", "StateTreeEditorModule", "PropertyBindingUtils", "GameplayStateTreeModule"
         });
 
         if (Target.Platform == UnrealTargetPlatform.Win64)

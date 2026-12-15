@@ -1,6 +1,6 @@
 # Tool catalog
 
-185 tools. Generated from tools/catalog.json by scripts/gen-docs.sh.
+199 tools. Generated from tools/catalog.json by scripts/gen-docs.sh.
 
 Call any tool with `unrealengine-cli tool call <name> --args '<json>'`; see its schema with `unrealengine-cli tool describe <name>`.
 
@@ -11,8 +11,11 @@ Call any tool with `unrealengine-cli tool call <name> --args '<json>'`; see its 
 | `behavior_tree_create` | yes | Create a Behavior Tree using a Blackboard; build it with bt_add_node (parent "root" first). |
 | `blackboard_add_key` | yes | Add a key to a Blackboard (type: Bool/Int/Float/Vector/Rotator/Object/Class/Name/String/Enum; baseClass for Object/Class). |
 | `blackboard_create` | yes | Create a Blackboard with keys [{name, type: Bool/Int/Float/Vector/Rotator/Object/Class/Name/String/Enum, baseClass (Object/Class keys, e.g. Actor)}]. |
+| `blackboard_get` |  | A Blackboard's keys (name, type, baseClass for Object/Class keys, instanceSynced) and its parent Blackboard. |
 | `bt_add_node` | yes | Add to a Behavior Tree: kind composite (Selector, Sequence, SimpleParallel) or task (MoveTo, Wait, RunBehavior, PlaySound, a Blueprint task path...) as the last child of parent ("root" or a node id), or kind decorator (Blackboard, Cooldown, Loop, TimeLimit...) / service (DefaultFocus, RunEQS, a Blueprint service...) attached to parent. properties: {Name: value}; Blackboard key selectors take a key name; value-or-key properties take a value or "key:<KeyName>". |
 | `bt_get` |  | A Behavior Tree as a nested tree: node ids, classes, names, attached decorators/services, children in execution order. |
+| `bt_remove_node` | yes | Remove a Behavior Tree node by id (from bt_get): a decorator/service is detached; a composite or task is removed with everything below it. |
+| `bt_set_node_property` | yes | Set properties on a Behavior Tree node (id from bt_get): {Name: value}; Blackboard key selectors take a key name, value-or-key properties a value or "key:<KeyName>". Returns the new values as text. |
 | `nav_bounds_add` | yes | Add a Nav Mesh Bounds Volume (location, extent = half size in cm) to the level; navigation rebuilds in the background (check with nav_path). |
 | `nav_build` |  | Start rebuilding navigation for the open level (asynchronous: poll until building=false, or query nav_path). |
 | `nav_path` |  | Find a navigation path between two points [x,y,z] in the open level (or the play world when playing): valid, partial, length and points. |
@@ -26,7 +29,11 @@ Call any tool with `unrealengine-cli tool call <name> --args '<json>'`; see its 
 | `anim_retargeter_create` | yes | Create an IK Retargeter from a source IK Rig to a target IK Rig and map their chains automatically (fuzzy name matching). Returns the chain mapping. |
 | `animbp_create` | yes | Create an Animation Blueprint for a skeleton. |
 | `blendspace_create` | yes | Create a 2D Blend Space for a skeleton. |
+| `controlrig_add_bone` | yes | Add a bone to a Control Rig's hierarchy under parent (an element name; empty = top level) at location (global unless local=true). |
+| `controlrig_add_control` | yes | Add an animator control to a Control Rig's hierarchy under parent (element name; empty = top level). controlType: transform (default), float, bool, position, rotator, scale, vector2d, integer; shape: a shape name from the rig's shape library (e.g. Circle_Thick, Box_Thin); color [r,g,b] 0-1; location is the offset. |
+| `controlrig_add_null` | yes | Add a null (a space / group transform) to a Control Rig's hierarchy under parent (element name; empty = top level). |
 | `controlrig_create` | yes | Create a Control Rig Blueprint for a skeletal mesh with the mesh's bones imported into its hierarchy and the mesh as preview. Add controls and the Forward Solve graph in the Control Rig editor or with bp tools. |
+| `controlrig_get` |  | A Control Rig's hierarchy: elements (name, type bone/null/control/curve, parent, global location). type filters to one element type. |
 | `montage_create` | yes | Create an Anim Montage from an Anim Sequence. |
 | `posesearch_create` | yes | Create Motion Matching assets: <path>_Schema (Pose Search Schema for the skeleton) and the Pose Search Database at path holding the animations. Needs the PoseSearch plugin (posesearch.plugin_disabled otherwise). Tune the schema's channels in its editor. |
 | `sequence_player_add` | yes | Play an animation sequence in an existing state (wired to the state result). |
@@ -284,7 +291,7 @@ Call any tool with `unrealengine-cli tool call <name> --args '<json>'`; see its 
 | `component_remove` | yes | Remove a component from a level actor instance. |
 | `prop_array_edit` | yes | Edit an array property: op = append / insert / remove / clear. |
 | `prop_get` |  | Read reflected properties of an asset, object, Blueprint defaults ('/Game/BP'), a Blueprint component ('/Game/BP.Component'), an actor ('Label' or 'Label.Component') or 'WorldSettings'. Without property, lists readable properties. |
-| `prop_set` | yes | Set one property; property may be dotted (Settings.Speed) with array indices (Tags[0]). value is JSON: numbers, strings, [x,y,z], {r,g,b,a}, object paths, enum names. Components also take CollisionProfileName, CollisionEnabled, GenerateOverlapEvents, SimulatePhysics, NotifyRigidBodyCollision, EnableGravity. |
+| `prop_set` | yes | Set one property; property may be dotted (Settings.Speed) with array indices (Tags[0]). value is JSON: numbers, strings, [x,y,z], {r,g,b,a}, object paths, enum names, or Unreal text form for structs ((StateTree="/Game/ST.ST")). Components also take CollisionProfileName, CollisionEnabled, GenerateOverlapEvents, SimulatePhysics, NotifyRigidBodyCollision, EnableGravity. |
 
 ## python
 
@@ -307,6 +314,7 @@ Call any tool with `unrealengine-cli tool call <name> --args '<json>'`; see its 
 | `pie_run` |  | Play In Editor for durationSeconds (or until a log line contains stopOnLog), then stop and report errors. |
 | `pie_screenshot` |  | Capture the play session's game viewport to a PNG (default under Saved/UnrealCli/Screenshots) and return its path; blank=true means a single flat colour (unlit level or camera sees nothing). View the image to check what the player sees. |
 | `pie_start` |  | Start Play In Editor and return once every player exists; drive it with pie_input / pie_wait / pie_screenshot, end it with pie_stop. players (1-4) and netMode (standalone; listen = listen server + clients; client = dedicated server + clients) start a multiplayer session in the editor process; pick a world with the world argument of the other pie tools (see pie_worlds). |
+| `pie_statetree` |  | State Trees running on a play-world actor (and on its controller): per StateTreeComponent its tree, runStatus (Running, Succeeded, Failed, Stopped, Unset) and activeStates from the root to the deepest active state. |
 | `pie_status` |  | Whether a play session is running and its world. |
 | `pie_stop` |  | Stop the running play session. |
 | `pie_wait` |  | Let the play session run for seconds, or until a log line contains untilLog (whichever comes first). |
@@ -320,6 +328,17 @@ Call any tool with `unrealengine-cli tool call <name> --args '<json>'`; see its 
 | `sequence_create` | yes | Create a Level Sequence with a frame range. |
 | `sequence_key_add` | yes | Add a key on a bound actor's track channel (e.g. channel 'Location.X'). |
 | `sequence_track_add` | yes | Bind a level actor (by label) and add a track: Transform / Visibility / Audio / Event / Fade (Fade/Audio/Event need no actor). |
+
+## statetree
+
+| Tool | Changes | Summary |
+|---|---|---|
+| `statetree_add_state` | yes | Add a child state under parent (a state name, e.g. Root). type: State (default), Group; selection: TrySelectChildrenInOrder (default), TryEnterState, TrySelectChildrenAtRandom... State names must be unique in the tree. |
+| `statetree_add_task` | yes | Add a task to a state: class is a task struct (Delay, DebugText, RunParallelStateTree, or any FStateTreeTaskBase struct name); properties {Name: value} set its instance data (e.g. Delay {Duration: 2}). |
+| `statetree_add_transition` | yes | Add a transition to a state. trigger: OnStateCompleted (default), OnStateSucceeded, OnStateFailed, OnTick; type: GotoState (needs target), NextState, NextSelectableState, Succeeded, Failed. |
+| `statetree_compile` | yes | Compile a State Tree; returns compiled and the compiler messages. Save it afterwards with asset save. |
+| `statetree_create` | yes | Create a State Tree asset with a schema: Component (default, StateTreeComponent on any actor), AIComponent (AI controllers), or a schema class name. Starts with one state named Root. |
+| `statetree_get` |  | A State Tree as nested states (name, type, selection, task structs, transitions with trigger/type/target), its schema and whether the compiled data is up to date. |
 
 ## system
 
